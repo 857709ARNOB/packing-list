@@ -476,7 +476,7 @@ function plOffUi(){
   var n=PLOFF.q.length,cls=PLOFF.syncing?'sync':(PLOFF.online?'on':'off');el.className=cls+(el.dataset.bar?' inbar':'');el.title=plOffText();el.setAttribute('aria-label',el.title);
   el.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M2 8.5a15 15 0 0 1 20 0"/><path d="M5 12a10 10 0 0 1 14 0"/><path d="M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.3" fill="currentColor"/>'+(cls==='off'?'<path d="M3 3l18 18"/>':'')+'</svg>'+(n?'<span>'+n+'</span>':'');
 }
-function plOffText(){var n=PLOFF.q.length;if(PLOFF.syncing)return '🟡 অফলাইনের '+n+'টি এডিট এখন অনলাইনে পাঠানো হচ্ছে…';if(!PLOFF.online)return '🔴 Offline — নেট নেই।'+(n?' '+n+'টি এডিট অপেক্ষায় আছে, নেট এলে নিজে থেকে যাবে।':' কাজ চালিয়ে যান, নেট এলে নিজে থেকে আপডেট হবে।');return '🟢 Online — সব ঠিক আছে'+(n?' ('+n+'টি এডিট অপেক্ষায়)':'');}
+function plOffText(){var n=PLOFF.q.length;if(PLOFF.syncing)return '🟡 অফলাইনের '+n+'টি এডিট এখন অনলাইনে পাঠানো হচ্ছে…';if(!PLOFF.online)return '🔴 Offline — নেট নেই।'+(n?' '+n+'টি এডিট অপেক্ষায় আছে, নেট এলে নিজে থেকে যাবে।':' কাজ চালিয়ে যান, নেট এলে নিজে থেকে আপডেট হবে।');var pre=PLOFF.pre&&PLOFF.pre.total?' · অফলাইনের জন্য '+Math.min(PLOFF.pre.done,PLOFF.pre.total)+'/'+PLOFF.pre.total+' PL জমা'+(PLOFF.pre.run?' হচ্ছে…':''):'';return '🟢 Online — সব ঠিক আছে'+(n?' ('+n+'টি এডিট অপেক্ষায়)':'')+pre;}
 function plOffListRow(p,patch){
   return plOffGet(plOffKey('jjListPackingLists',[])).then(function(list){list=Array.isArray(list)?list:(JJ.list||[]).slice();var i=list.findIndex(function(r){return r.id===p.id;}),base=i>=0?list[i]:{};
     var row=Object.assign({},base,patch||{id:p.id,buyer:p.buyer||base.buyer||'JACK & JONES',style:p.style,styleNo:p.styleNo,po:p.po,country:p.dest,status:p.status||'DUMMY PL',floor:p.floor,orderTot:p.orderTot,shipTot:p.shipTot,excessTot:p.excessTot,ctnTot:p.ctnTot,cbmTot:p.cbmTot,grossTot:p.grossTot,netTot:p.netTot,created:base.created||new Date().toISOString().slice(0,10),shipment:p.shipment||base.shipment},{offline:true});
@@ -499,7 +499,7 @@ function plOffStatus(args,ok){
 function plOffRead(fn,args,ok,err){
   var key=plOffKey(fn,args);
   if(fn==='jjLoadPackingList'){var pend=PLOFF.q.filter(function(it){return it.t==='save'&&it.id===args[0];}).pop();if(pend)return setTimeout(function(){ok(JSON.parse(JSON.stringify(pend.payload)));},0);}
-  plOffGet(key).then(function(v){if(v===undefined||v===null&&fn!=='jjFindSavedWeights'){(err||function(e){unbusy();toast(e.message);})({message:'🔴 অফলাইন — এটা আগে একবারও খোলা হয়নি, তাই নেট ছাড়া খোলা যাচ্ছে না।'});return;}ok(JSON.parse(JSON.stringify(v)));});
+  plOffGet(key).then(function(v){if((v===undefined||v===null)&&fn==='jjDocumentList')return ok({items:[]});if((v===undefined||v===null)&&fn==='jjFindSavedWeights')return ok(null);if(v===undefined||v===null){(err||function(e){unbusy();toast(e.message);})({message:'🔴 অফলাইন — এই PL এখনো ব্রাউজারে জমা হয়নি (নেট থাকা অবস্থায় লিস্ট খুললে সব PL নিজে থেকে জমা হয়)।'});return;}ok(JSON.parse(JSON.stringify(v)));});
 }
 function plOffOverlay(rows){
   if(!PLOFF.q.length||!Array.isArray(rows))return rows;
@@ -507,6 +507,20 @@ function plOffOverlay(rows){
     if(it.t==='save'){var p=it.payload,patch={id:p.id,style:p.style,styleNo:p.styleNo,po:p.po,country:p.dest,status:p.status,orderTot:p.orderTot,shipTot:p.shipTot,excessTot:p.excessTot,ctnTot:p.ctnTot,offline:true};if(i>=0)Object.assign(rows[i],patch);else rows.unshift(Object.assign({buyer:p.buyer||'JACK & JONES',created:''},patch));}
     else if(i>=0){rows[i].status=it.st;if(it.shipment)rows[i].shipment=Object.assign({},rows[i].shipment||{},it.shipment);rows[i].offline=true;}});
   return rows;
+}
+/* নেট থাকা অবস্থায় সব PL চুপচাপ ব্রাউজারে জমা রাখে — যাতে অফলাইনে যেকোনো PL খোলা যায় (শুধু নতুন / বদলানোগুলো আনে) */
+async function plOffPrefetch(rows){
+  if(PLOFF.pre&&PLOFF.pre.run||!PLOFF.online||!Array.isArray(rows))return;
+  var sigs=(await plOffGet('sigs'))||{},pend={};PLOFF.q.forEach(function(it){pend[it.id]=1;});
+  var need=rows.filter(function(r){return r&&r.id&&!/^OFF-/.test(r.id)&&!pend[r.id]&&(!r.sig||sigs[r.id]!==r.sig);}).map(function(r){return r.id;});
+  PLOFF.pre={run:true,total:rows.length,done:rows.length-need.length};plOffUi();
+  for(var i=0;i<need.length&&PLOFF.online;i+=15){
+    try{var got=await plOffCall('jjLoadPackingListsBulk',[need.slice(i,i+15)])||{};
+      for(var id in got){if(pend[id])continue;await plOffSet(plOffKey('jjLoadPackingList',[id]),got[id].data);sigs[id]=got[id].sig;}
+      await plOffSet('sigs',sigs);PLOFF.pre.done+=Object.keys(got).length;plOffUi();
+    }catch(e){if(plOffNetErr(e))break;}
+  }
+  PLOFF.pre.run=false;plOffUi();
 }
 function plOffRemap(tmp,real){
   PLOFF.q.forEach(function(it){if(it.id===tmp){it.id=real;if(it.payload)it.payload.id=real;}});
@@ -547,7 +561,7 @@ function srv(fn,args,ok,err){
   if(!PLOFF.online&&offline())return;
   if(!PLOFF.online&&navigator.onLine===false){fail({message:'🔴 অফলাইন — এই কাজটি নেট এলে করুন।'});return;}
   var r=google.script.run.withSuccessHandler(function(res){if(!PLOFF.online)plOffMark(true);
-    if(PLOFF_READ[fn]){if(fn==='jjListPackingLists')res=plOffOverlay(res);plOffSet(plOffKey(fn,args),res);}
+    if(PLOFF_READ[fn]){if(fn==='jjListPackingLists'){res=plOffOverlay(res);setTimeout(function(){plOffPrefetch(res);},1500);}plOffSet(plOffKey(fn,args),res);}
     ok(res);});
   r=r.withFailureHandler(function(e){if(plOffNetErr(e)){plOffMark(false);if(offline())return;}fail(e);});
   r[fn].apply(r,args||[]);
