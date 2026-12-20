@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FKL PACKING LIST</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0f172a">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:#f1f5f9;color:#0f172a}
+header{background:#0f172a;color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;letter-spacing:.5px}
+header .sp{flex:1}
+#net{display:inline-flex;align-items:center;gap:5px;font:800 12px Arial;padding:6px 10px;border-radius:9px;color:#fff;background:#16a34a}
+#net.off{background:#dc2626;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.4}}
+#who{font-size:13px;font-weight:700;background:#1e293b;padding:6px 10px;border-radius:9px}
+button{font:inherit;cursor:pointer}
+.out{background:#334155;color:#fff;border:0;border-radius:9px;padding:6px 10px;font-weight:700;font-size:12px}
+main{max-width:1000px;margin:0 auto;padding:18px}
+.login{background:#fff;border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(0,0,0,.06);max-width:420px;margin:30px auto;text-align:center}
+.login input{width:100%;padding:11px 12px;font-size:16px;border:1px solid #cbd5e1;border-radius:10px;margin:12px 0;text-transform:uppercase}
+.login button{width:100%;padding:11px;border:0;border-radius:10px;background:#1d4ed8;color:#fff;font-weight:800;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.app{display:flex;flex-direction:column;justify-content:center;min-height:92px;padding:14px;border-radius:14px;color:#fff;text-decoration:none;font-weight:900;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.12);transition:transform .12s}
+.app:hover{transform:translateY(-2px)}
+.app small{font-weight:600;font-size:11.5px;opacity:.85;margin-top:6px}
+.app.soon{opacity:.45;pointer-events:none;filter:grayscale(.5)}
+.note{font-size:12.5px;color:#475569;margin:16px 2px 0;line-height:1.6}
+#install{display:none;background:#f59e0b;color:#111;border:0;border-radius:9px;padding:6px 10px;font-weight:800;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📦 FKL PACKING LIST</h1>
+  <span class="sp"></span>
+  <span id="net" title="">📶 Online</span>
+  <button id="install">⬇ অ্যাপ ইনস্টল</button>
+  <span id="who" hidden></span>
+  <button class="out" id="outBtn" hidden onclick="logout()">🚪 বের হন</button>
+</header>
+<main id="main"></main>
+<script>
+var KEY='plUserKey';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function user(){try{var q=location.search.replace(/^\?/,'').split('&')[0];if(q){localStorage.setItem(KEY,q);history.replaceState(null,'',location.pathname);}return localStorage.getItem(KEY)||'';}catch(e){return '';}}
+function logout(){try{localStorage.removeItem(KEY);}catch(e){}render();}
+function login(){var v=document.getElementById('uIn').value.trim().replace(/^[?&#]+/,'');if(!v)return;try{localStorage.setItem(KEY,v.toUpperCase());}catch(e){}render();}
+function render(){
+  var u=user(),m=document.getElementById('main');
+  document.getElementById('who').hidden=document.getElementById('outBtn').hidden=!u;
+  document.getElementById('who').textContent='👤 '+u;
+  if(!u){m.innerHTML='<div class="login"><h2 style="margin:0 0 6px">ঢুকুন</h2><div style="font-size:13px;color:#64748b">আপনার নাম / কোড লিখুন (যেমন SHAMIM বা ADMIN)</div><input id="uIn" placeholder="নাম" onkeydown="if(event.key===\'Enter\')login()"><button onclick="login()">ঢুকুন</button></div>';return;}
+  fetch('apps.json',{cache:'no-cache'}).then(function(r){return r.json();}).catch(function(){return caches.match('apps.json').then(function(r){return r?r.json():[];});}).then(function(apps){
+    m.innerHTML='<div class="grid">'+apps.map(function(a){var ok=!!a.api;return '<a class="app'+(ok?'':' soon')+'" style="background:'+esc(a.color||'#334155')+'" href="'+(ok?esc(a.key)+'/?'+encodeURIComponent(u):'#')+'">'+esc(a.name)+'<small>'+(ok?'PACKING LIST':'শীঘ্রই আসছে')+'</small></a>';}).join('')+'</div>'
+      +'<p class="note">• একবার ঢুকলে নাম মনে থাকে — যেকোনো বায়ারে চাপলেই খুলবে।<br>• নেট থাকা অবস্থায় একবার খুললে পরে <b>নেট ছাড়াও</b> এই লিংক খুলবে; অফলাইনের এডিট নেট এলে নিজে থেকে যাবে।<br>• কে কী করতে পারবে, সেটা আগের মতো প্রতিটি অ্যাপের নিজের সেটিং অনুযায়ী।</p>';
+  });
+}
+function net(){var n=document.getElementById('net'),on=navigator.onLine!==false;n.className=on?'':'off';n.textContent=on?'📶 Online':'📴 Offline';n.title=on?'🟢 Online — সব ঠিক':'🔴 Offline — আগে খোলা অ্যাপ নেট ছাড়াও চলবে';}
+addEventListener('online',net);addEventListener('offline',net);net();render();
+var deferred;addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;var b=document.getElementById('install');b.style.display='inline-block';b.onclick=function(){deferred.prompt();};});
+if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').then(function(reg){
+  /* সব অ্যাপ একবারে জমা — পরে অফলাইনেও খুলবে */
+  fetch('apps.json').then(function(r){return r.json();}).then(function(apps){caches.open('pl-cache-v1').then(function(c){c.add('apps.json');apps.filter(function(a){return a.api;}).forEach(function(a){c.add(a.key+'/').catch(function(){});c.add(a.key+'/index.html').catch(function(){});});});}).catch(function(){});
+}).catch(function(){});});
+</script>
+</body>
+</html>

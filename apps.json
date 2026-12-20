@@ -1,0 +1,17 @@
+[
+ {"key":"jj","name":"JACK & JONES","api":"https://script.google.com/macros/s/AKfycbzyh9BaEK0N8oZAcn7LnEWiaQ95snooWMUv--Fi3K58QGA9b7XVjMRCSUp7VoCmWLVX/exec","color":"#1d4ed8"},
+ {"key":"hm","name":"H&M","color":"#dc2626"},
+ {"key":"ca","name":"C&A","color":"#0369a1"},
+ {"key":"zara","name":"ZARA","color":"#111827"},
+ {"key":"sb","name":"SAINSBURY","color":"#ea580c"},
+ {"key":"vn","name":"VANS","color":"#b91c1c"},
+ {"key":"tt","name":"TOM TAILOR","color":"#1e3a8a"},
+ {"key":"sms","name":"SMS","color":"#7c3aed"},
+ {"key":"mgl","name":"MGL","color":"#0f766e"},
+ {"key":"kiabi","name":"KIABI","color":"#be123c"},
+ {"key":"gb","name":"GB","color":"#4d7c0f"},
+ {"key":"dk","name":"DICKIES","color":"#92400e"},
+ {"key":"lv","name":"LEVY","color":"#334155"},
+ {"key":"sc","name":"SNOW COST","color":"#0891b2"},
+ {"key":"stx","name":"STARTEX","color":"#6d28d9"}
+]
